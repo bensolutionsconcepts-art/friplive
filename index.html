@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a0a2e">
+<title>FripLive</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0e0720;
+    --surface: #1a1030;
+    --card: #221540;
+    --border: #352060;
+    --accent: #c84b9e;
+    --accent2: #7b3fe4;
+    --gold: #f5c842;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --orange: #f39c12;
+    --blue: #3498db;
+    --text: #f0e8ff;
+    --text2: #a89bc5;
+    --text3: #6b5d85;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(200,75,158,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  
+  /* Layout */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #header { background: var(--surface); padding: 12px 16px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #header-row { display: flex; align-items: center; justify-content: space-between; }
+  #header-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  #header-title span { color: var(--accent); }
+  #header-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  #content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 80px; }
+  #nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; font-size: 10px; color: var(--text3); border: none; background: none; cursor: pointer; transition: color 0.2s; gap: 3px; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-badge { background: var(--accent); color: white; border-radius: 10px; padding: 1px 5px; font-size: 9px; font-weight: 700; min-width: 16px; text-align: center; position: absolute; top: 6px; right: calc(50% - 18px); }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .card-title { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; font-weight: 600; }
+  .section-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+  .stat-val { font-size: 22px; font-weight: 800; line-height: 1; }
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.accent { color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* Buttons */
+  .btn { border: none; border-radius: var(--radius-sm); padding: 12px 18px; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.15s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-red { background: var(--red); color: white; }
+  .btn-ghost { background: var(--border); color: var(--text2); }
+  .btn-gold { background: var(--gold); color: #1a0a2e; }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 8px 12px; font-size: 12px; }
+  .btn-lg { padding: 16px 24px; font-size: 16px; }
+
+  /* Form */
+  .field { margin-bottom: 12px; }
+  .field label { font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; font-weight: 600; }
+  .field input, .field select, .field textarea { width: 100%; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px; color: var(--text); font-size: 15px; outline: none; appearance: none; -webkit-appearance: none; }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a89bc5' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* List items */
+  .list-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .list-item-body { flex: 1; min-width: 0; }
+  .list-item-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .list-item-right { text-align: right; flex-shrink: 0; }
+  .list-item-price { font-size: 15px; font-weight: 800; color: var(--gold); }
+  .list-item-meta { font-size: 11px; color: var(--text3); }
+
+  /* Status badges */
+  .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-dispo { background: #0d3a1e; color: var(--green); }
+  .badge-reserve { background: #2a1a00; color: var(--orange); }
+  .badge-confirme { background: #1a0d35; color: #9b59b6; }
+  .badge-livraison { background: #0d2240; color: var(--blue); }
+  .badge-livre { background: #0d2a1a; color: #27ae60; }
+  .badge-epuise { background: #2a0d0d; color: var(--red); }
+
+  /* LIVE screen */
+  #live-screen { display: none; }
+  #live-banner { background: linear-gradient(135deg, #c0392b, #e74c3c); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  #live-dot { width: 10px; height: 10px; background: white; border-radius: 50%; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+  #order-num-display { background: var(--card); border: 2px solid var(--accent); border-radius: var(--radius); padding: 20px; text-align: center; margin: 14px 0; }
+  #order-num-display .big-num { font-size: 72px; font-weight: 900; color: var(--accent); line-height: 1; letter-spacing: -2px; }
+  #order-num-display .label { font-size: 14px; color: var(--text2); margin-top: 4px; }
+  .article-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 220px; overflow-y: auto; margin-bottom: 10px; }
+  .art-card { background: var(--card); border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 10px; cursor: pointer; transition: border-color 0.15s; }
+  .art-card.selected { border-color: var(--accent); background: #2a1040; }
+  .art-card-type { font-size: 13px; font-weight: 700; }
+  .art-card-size { font-size: 11px; color: var(--text2); }
+  .art-card-price { font-size: 14px; color: var(--gold); font-weight: 800; margin-top: 4px; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 16px; width: 100%; max-height: 90vh; overflow-y: auto; border-top: 1px solid var(--border); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 16px; }
+
+  /* Tabs */
+  .tabs { display: flex; background: var(--bg); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 14px; }
+  .tab { flex: 1; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--text3); border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { background: var(--accent); color: white; }
+
+  /* Search */
+  .search-bar { display: flex; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .search-bar input { flex: 1; background: none; border: none; color: var(--text); font-size: 14px; outline: none; }
+  .search-bar svg { color: var(--text3); flex-shrink: 0; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* Floating action */
+  .fab { position: fixed; bottom: 80px; right: 16px; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .fab:active { transform: scale(0.93); }
+
+  /* Toast */
+  #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--green); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: 700; z-index: 500; transition: opacity 0.3s; pointer-events: none; opacity: 0; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+
+  /* Profit highlight */
+  .profit-card { background: linear-gradient(135deg, #0d1f0d, #1a3a1a); border: 1px solid #2d5a2d; border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .profit-main { font-size: 32px; font-weight: 900; color: var(--green); }
+  .profit-label { font-size: 12px; color: #5a9a5a; margin-top: 2px; }
+
+  /* Order confirm card */
+  .order-confirm { background: #0d2a1e; border: 1px solid #1a5a3a; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; }
+  .order-confirm-num { font-size: 28px; font-weight: 900; color: var(--green); }
+  .order-confirm-info { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .order-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  /* Quantity stepper */
+  .qty-stepper { display: flex; align-items: center; gap: 0; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .qty-btn { width: 44px; height: 44px; border: none; background: none; color: var(--text); font-size: 22px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .qty-btn:active { background: var(--border); }
+  .qty-val { flex: 1; text-align: center; font-size: 18px; font-weight: 800; color: var(--text); }
+  .qty-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .qty-pill-ok { background: #0d3a1e; color: var(--green); }
+  .qty-pill-low { background: #2a1a00; color: var(--orange); }
+  .qty-pill-out { background: #2a0d0d; color: var(--red); }
+  
+  /* Quick type chips */
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { background: var(--border); border: none; color: var(--text2); border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .chip:active { background: var(--accent); color: white; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div id="header-row">
+      <div>
+        <div id="header-title">Frip<span>Live</span> ✨</div>
+        <div id="header-sub" id="header-sub-text">Tableau de bord</div>
+      </div>
+      <button class="btn btn-sm" onclick="showModal('modalSource')" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;padding:8px 14px;font-size:12px;border-radius:20px;">+ Source</button>
+      <button class="btn btn-sm btn-ghost" onclick="showModal('modalSettings')" style="padding:8px 10px;font-size:18px;border-radius:20px;margin-left:6px">⚙️</button>
+    </div>
+  </div>
+  
+  <div id="content">
+    <!-- DASHBOARD -->
+    <div id="screen-dash" class="screen">
+      <div class="section-title">📊 Aujourd'hui</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val accent" id="stat-cmds-today">0</div>
+          <div class="stat-label">Commandes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-livr-today">0</div>
+          <div class="stat-label">Livrées</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val gold" id="stat-ca-today">0</div>
+          <div class="stat-label">CA (FCFA)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val green" id="stat-ben-today">0</div>
+          <div class="stat-label">Bénéfice</div>
+        </div>
+      </div>
+
+      <div class="profit-card">
+        <div class="profit-label">💰 Bénéfice ce mois</div>
+        <div class="profit-main" id="stat-ben-month">0 FCFA</div>
+        <div style="font-size:12px;color:#5a9a5a;margin-top:6px;">CA: <span id="stat-ca-month">0</span> FCFA • Semaine: <span id="stat-ben-week">0</span> FCFA</div>
+      </div>
+
+      <div class="section-title">📦 Stock</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val green" id="sstock-dispo">0</div>
+          <div class="stat-label">Pièces dispo.</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--orange)" id="sstock-res">0</div>
+          <div class="stat-label">Réservés</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:#9b59b6" id="sstock-conf">0</div>
+          <div class="stat-label">Confirmés</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--blue)" id="sstock-livr">0</div>
+          <div class="stat-label">En livraison</div>
+        </div>
+      </div>
+
+      <div id="confirmer-banner" style="display:none" class="card" style="border-color:var(--orange)">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--orange)">⚠️ Commandes à confirmer</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:2px"><span id="nb-a-confirmer">0</span> commandes en attente</div>
+          </div>
+          <button class="btn btn-sm btn-gold" onclick="goToScreen('screen-orders');setTab('tab-confirmer')">Voir →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPROVISIONNEMENT -->
+    <div id="screen-supply" class="screen" style="display:none">
+      <div class="section-title">🛍️ Sources d'approvisionnement</div>
+      <div id="source-list"></div>
+      <div class="divider"></div>
+      <div class="section-title">➕ Ajouter un article</div>
+      <div id="art-form">
+        <div class="field">
+          <label>Source *</label>
+          <select id="art-source">
+            <option value="">-- Choisir une source --</option>
+          </select>
+        </div>
+        <div class="chip-row" id="type-chips">
+          <button class="chip" onclick="setType('Robe')">Robe</button>
+          <button class="chip" onclick="setType('Jupe')">Jupe</button>
+          <button class="chip" onclick="setType('Chemise')">Chemise</button>
+          <button class="chip" onclick="setType('Pantalon')">Pantalon</button>
+          <button class="chip" onclick="setType('Veste')">Veste</button>
+          <button class="chip" onclick="setType('Short')">Short</button>
+          <button class="chip" onclick="setType('T-shirt')">T-shirt</button>
+          <button class="chip" onclick="setType('Manteau')">Manteau</button>
+        </div>
+        <div class="field">
+          <label>Type d'article *</label>
+          <input type="text" id="art-type" placeholder="ex: Robe, Pantalon…">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Taille *</label>
+            <input type="text" id="art-taille" placeholder="S / M / L / 42…">
+          </div>
+          <div class="field">
+            <label>Couleur</label>
+            <input type="text" id="art-couleur" placeholder="optionnel">
+          </div>
+        </div>
+        <div class="field">
+          <label>Quantité en stock *</label>
+          <div class="qty-stepper">
+            <button class="qty-btn" onclick="stepQty(-1)" type="button">−</button>
+            <div class="qty-val" id="art-qty-display">1</div>
+            <button class="qty-btn" onclick="stepQty(1)" type="button">+</button>
+          </div>
+          <input type="hidden" id="art-qty" value="1">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Prix achat (FCFA) *</label>
+            <input type="number" id="art-achat" placeholder="0" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label>Prix vente (FCFA) *</label>
+            <input type="number" id="art-vente" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <input type="text" id="art-notes" placeholder="optionnel">
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" onclick="addArticle()">✅ Enregistrer l'article</button>
+      </div>
+    </div>
+
+    <!-- ARTICLES -->
+    <div id="screen-articles" class="screen" style="display:none">
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Rechercher type, taille…" id="art-search" oninput="renderArticles()">
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="filterArt('Disponible',this)">Disponibles</div>
+        <div class="tab" onclick="filterArt('Réservé',this)">Réservés</div>
+        <div class="tab" onclick="filterArt('all',this)">Tous</div>
+      </div>
+      <div id="art-list"></div>
+    </div>
+
+    <!-- LIVE -->
+    <div id="screen-live" class="screen" style="display:none">
+      <div id="live-banner">
+        <div id="live-dot"></div>
+        <div>
+          <div style="font-weight:800;font-size:15px;color:white">MODE LIVE TikTok</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.7)">Réservation rapide en 3 secondes</div>
+        </div>
+      </div>
+
+      <div class="section-title">1️⃣ Article présenté</div>
+      <div id="selected-art-preview" style="display:none" class="card" style="border-color:var(--accent)">
+        <div style="font-size:16px;font-weight:800" id="sel-art-name">—</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:2px" id="sel-art-detail">—</div>
+        <div style="font-size:20px;font-weight:900;color:var(--gold);margin-top:4px" id="sel-art-price">—</div>
+      </div>
+      <div class="article-selector" id="live-art-list"></div>
+
+      <div class="divider"></div>
+      <div class="section-title">2️⃣ Infos cliente</div>
+      <div class="field">
+        <label>📱 Téléphone *</label>
+        <input type="tel" id="live-tel" placeholder="ex: 90 00 00 00" inputmode="tel" style="font-size:18px;padding:14px;">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>👤 Nom (optionnel)</label>
+          <input type="text" id="live-nom" placeholder="Prénom">
+        </div>
+        <div class="field">
+          <label>📍 Quartier</label>
+          <input type="text" id="live-quartier" placeholder="ex: Bè, Adidogomé">
+        </div>
+      </div>
+      <div class="field">
+        <label>🔢 Quantité commandée</label>
+        <div class="qty-stepper">
+          <button class="qty-btn" onclick="stepLiveQty(-1)" type="button">−</button>
+          <div class="qty-val" id="live-qty-display">1</div>
+          <button class="qty-btn" onclick="stepLiveQty(1)" type="button">+</button>
+        </div>
+        <input type="hidden" id="live-qty" value="1">
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" onclick="createReservation()" id="live-reserve-btn" style="margin-top:4px">
+        ⚡ RÉSERVER MAINTENANT
+      </button>
+
+      <div id="order-num-display" style="display:none">
+        <div class="label">Écrire ce numéro sur le sac 👇</div>
+        <div class="big-num" id="last-order-num">#000</div>
+        <div class="label" id="last-order-client">—</div>
+        <button class="btn btn-ghost btn-full" onclick="resetLive()" style="margin-top:12px">✅ Suivant</button>
+      </div>
+    </div>
+
+    <!-- ORDERS / LIVRAISONS -->
+    <div id="screen-orders" class="screen" style="display:none">
+      <div class="tabs" id="order-tabs">
+        <div class="tab active" id="tab-confirmer" onclick="setOrderTab('confirmer',this)">À confirmer</div>
+        <div class="tab" onclick="setOrderTab('livraisons',this)">Livraisons</div>
+        <div class="tab" onclick="setOrderTab('toutes',this)">Toutes</div>
+      </div>
+
+      <div id="tab-confirmer-content">
+        <div id="orders-confirmer-list"></div>
+      </div>
+      <div id="tab-livraisons-content" style="display:none">
+        <div class="section-title">📦 Livraisons du jour</div>
+        <div id="orders-livraisons-list"></div>
+      </div>
+      <div id="tab-toutes-content" style="display:none">
+        <div class="search-bar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="orders-search" placeholder="N° commande, téléphone…" oninput="renderAllOrders()">
+        </div>
+        <div id="orders-all-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav id="nav">
+    <button class="nav-btn active" onclick="goToScreen('screen-dash',this)" id="nav-dash">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Accueil
+    </button>
+    <button class="nav-btn" onclick="goToScreen('screen-supply',this)" id="nav-supply">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      Stock
+    </button>
+    <button class="nav-btn live-nav" onclick="goToScreen('screen-live',this)" id="nav-live" style="position:relative">
+      <div style="background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-top:-16px;box-shadow:0 4px 16px rgba(200,75,158,0.4)">
+        <svg width="22" height="22" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <span style="margin-top:2px">LIVE</span>
+    </button>
+    <button class="nav-btn" onclick="goToScreen('screen-articles',this)" id="nav-articles">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      Articles
+    </button>
+    <button class="nav-btn" onclick="goToScreen('screen-orders',this)" id="nav-orders" style="position:relative">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span id="nav-orders-badge" class="nav-badge" style="display:none">0</span>
+      Commandes
+    </button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modalSource">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">➕ Nouvelle source</div>
+    <div class="tabs">
+      <div class="tab active" id="src-tab-a" onclick="setSrcTab('balle')">🎁 Balle</div>
+      <div class="tab" id="src-tab-b" onclick="setSrcTab('unitaire')">🛒 Grossiste</div>
+    </div>
+    <div id="src-form-balle">
+      <div class="field"><label>Nom de la balle *</label><input id="balle-nom" placeholder="ex: Balle Corée Premium Juin"></div>
+      <div class="row2">
+        <div class="field"><label>Date</label><input type="date" id="balle-date"></div>
+        <div class="field"><label>Prix achat (FCFA) *</label><input type="number" id="balle-prix" inputmode="numeric" placeholder="300000"></div>
+      </div>
+    </div>
+    <div id="src-form-unitaire" style="display:none">
+      <div class="field"><label>Nom du grossiste *</label><input id="gros-nom" placeholder="ex: Grossiste Agoè"></div>
+      <div class="field"><label>Lieu</label><input id="gros-lieu" placeholder="ex: Agoè, Adidogomé…"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-ghost btn-full" onclick="closeModal('modalSource')">Annuler</button>
+      <button class="btn btn-primary btn-full" onclick="saveSource()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalArticle">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-art-title">Article</div>
+    <div id="modal-art-content"></div>
+    <button class="btn btn-ghost btn-full" onclick="closeModal('modalArticle')" style="margin-top:8px">Fermer</button>
+  </div>
+</div>
+
+<div id="toast">✅ Enregistré</div>
+
+<!-- Modal édition source -->
+<div class="modal-overlay" id="modalEditSource">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✏️ Modifier la source</div>
+    <input type="hidden" id="edit-src-id">
+    <div class="field">
+      <label>Nouveau nom *</label>
+      <input type="text" id="edit-src-nom" placeholder="Nom de la source">
+    </div>
+    <div class="field" id="edit-src-lieu-field">
+      <label>Lieu</label>
+      <input type="text" id="edit-src-lieu" placeholder="ex: Agoè…">
+    </div>
+    <div class="field" id="edit-src-prix-field">
+      <label>Prix d'achat (FCFA)</label>
+      <input type="number" id="edit-src-prix" inputmode="numeric">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-red" style="flex:1" onclick="deleteSource()">🗑️ Supprimer</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modalEditSource')">Annuler</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveEditSource()">✅ Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal paramètres / réinitialisation -->
+<div class="modal-overlay" id="modalSettings">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚙️ Paramètres</div>
+    <div id="reset-step-1">
+      <div class="card" style="margin-bottom:14px;border-color:var(--red)">
+        <div style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:6px">⚠️ Zone de danger</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px">
+          La réinitialisation supprime <b style="color:var(--text)">toutes les données</b> : articles, commandes, sources et statistiques. Cette action est irréversible.
+        </div>
+        <button class="btn btn-red btn-full" onclick="showResetStep2()">🗑️ Réinitialiser tout…</button>
+      </div>
+      <button class="btn btn-ghost btn-full" onclick="closeModal('modalSettings')">Fermer</button>
+    </div>
+    <div id="reset-step-2" style="display:none">
+      <div style="text-align:center;padding:10px 0 16px">
+        <div style="font-size:40px;margin-bottom:8px">⚠️</div>
+        <div style="font-size:16px;font-weight:800;color:var(--red);margin-bottom:6px">Dernière confirmation</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6">Toutes les données seront<br>définitivement effacées.</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-ghost btn-full" onclick="cancelReset()">← Annuler</button>
+        <button class="btn btn-red btn-full btn-lg" onclick="confirmReset()">💥 OUI, tout effacer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA LAYER =====================
+const DB = {
+  get(key) { try { return JSON.parse(localStorage.getItem('fl_'+key)||'null'); } catch(e){ return null; } },
+  set(key, val) { localStorage.setItem('fl_'+key, JSON.stringify(val)); },
+};
+
+function getData(key, def) { return DB.get(key) ?? def; }
+function setData(key, val) { DB.set(key, val); }
+
+let sources = getData('sources', []);
+let articles = getData('articles', []);
+let orders = getData('orders', []);
+let orderCounter = getData('orderCounter', 100);
+
+function save() {
+  setData('sources', sources);
+  setData('articles', articles);
+  setData('orders', orders);
+  setData('orderCounter', orderCounter);
+}
+
+// ===================== UTILS =====================
+function fmt(n) { return Number(n||0).toLocaleString('fr-FR'); }
+function today() { return new Date().toISOString().slice(0,10); }
+function thisWeekStart() {
+  const d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0,10);
+}
+function thisMonthStart() {
+  const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+function badgeForStatus(s) {
+  const map = {
+    'Disponible':'badge-dispo','Réservé':'badge-reserve','Confirmé':'badge-confirme',
+    'En livraison':'badge-livraison','Livré':'badge-livre','Annulé':'badge-annule','Épuisé':'badge-epuise'
+  };
+  return `<span class="badge ${map[s]||''}">${s}</span>`;
+}
+
+// ===================== NAVIGATION =====================
+let currentScreen = 'screen-dash';
+function goToScreen(id, navEl) {
+  document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  else {
+    const map = { 'screen-dash':'nav-dash','screen-supply':'nav-supply','screen-live':'nav-live','screen-articles':'nav-articles','screen-orders':'nav-orders' };
+    const nb = document.getElementById(map[id]);
+    if (nb) nb.classList.add('active');
+  }
+  currentScreen = id;
+  document.getElementById('header-sub').textContent = {
+    'screen-dash':'Tableau de bord','screen-supply':'Approvisionnement',
+    'screen-live':'Mode Live 🔴','screen-articles':'Articles','screen-orders':'Commandes'
+  }[id] || '';
+  if (id === 'screen-dash') renderDash();
+  if (id === 'screen-articles') renderArticles();
+  if (id === 'screen-live') renderLiveArts();
+  if (id === 'screen-orders') renderOrders();
+  if (id === 'screen-supply') renderSources();
+}
+
+// ===================== MODALS =====================
+function showModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ===================== SOURCES =====================
+let srcMode = 'balle';
+function setSrcTab(mode) {
+  srcMode = mode;
+  document.getElementById('src-form-balle').style.display = mode==='balle'?'block':'none';
+  document.getElementById('src-form-unitaire').style.display = mode==='unitaire'?'block':'none';
+  document.getElementById('src-tab-a').classList.toggle('active', mode==='balle');
+  document.getElementById('src-tab-b').classList.toggle('active', mode==='unitaire');
+}
+function saveSource() {
+  let src;
+  if (srcMode === 'balle') {
+    const nom = document.getElementById('balle-nom').value.trim();
+    const prix = document.getElementById('balle-prix').value;
+    const date = document.getElementById('balle-date').value || today();
+    if (!nom || !prix) { toast('❌ Nom et prix requis'); return; }
+    src = { id: uid(), type: 'balle', nom, date, prixAchat: +prix };
+  } else {
+    const nom = document.getElementById('gros-nom').value.trim();
+    const lieu = document.getElementById('gros-lieu').value.trim();
+    if (!nom) { toast('❌ Nom requis'); return; }
+    src = { id: uid(), type: 'grossiste', nom, lieu, date: today() };
+  }
+  sources.push(src);
+  save();
+  closeModal('modalSource');
+  renderSources();
+  updateArtSourceSelect();
+  toast('✅ Source ajoutée');
+  // reset
+  ['balle-nom','balle-prix','gros-nom','gros-lieu'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+}
+function renderSources() {
+  const el = document.getElementById('source-list');
+  if (!sources.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><p>Aucune source.<br>Cliquez "+ Source" en haut.</p></div>'; return; }
+  el.innerHTML = sources.map(s => `
+    <div class="list-item">
+      <div style="font-size:22px">${s.type==='balle'?'🎁':'🛒'}</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${s.nom}</div>
+        <div class="list-item-sub">${s.date}${s.lieu?' • '+s.lieu:''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${s.prixAchat ? `<div style="text-align:right"><div class="list-item-price">${fmt(s.prixAchat)}</div><div class="list-item-meta">FCFA</div></div>` : ''}
+        <button class="btn btn-sm btn-ghost" onclick="openEditSource('${s.id}')" style="padding:8px 10px;font-size:14px">✏️</button>
+      </div>
+    </div>
+  `).join('');
+  updateArtSourceSelect();
+}
+function openEditSource(id) {
+  const s = sources.find(x=>x.id===id);
+  if (!s) return;
+  document.getElementById('edit-src-id').value = id;
+  document.getElementById('edit-src-nom').value = s.nom;
+  document.getElementById('edit-src-lieu').value = s.lieu || '';
+  document.getElementById('edit-src-prix').value = s.prixAchat || '';
+  // Show/hide fields based on type
+  document.getElementById('edit-src-lieu-field').style.display = s.type==='grossiste' ? 'block' : 'none';
+  document.getElementById('edit-src-prix-field').style.display = s.type==='balle' ? 'block' : 'none';
+  showModal('modalEditSource');
+}
+function saveEditSource() {
+  const id = document.getElementById('edit-src-id').value;
+  const nom = document.getElementById('edit-src-nom').value.trim();
+  if (!nom) { toast('❌ Nom requis'); return; }
+  const s = sources.find(x=>x.id===id);
+  if (!s) return;
+  s.nom = nom;
+  if (s.type === 'grossiste') s.lieu = document.getElementById('edit-src-lieu').value.trim();
+  if (s.type === 'balle') { const p = document.getElementById('edit-src-prix').value; if(p) s.prixAchat = +p; }
+  save();
+  renderSources();
+  closeModal('modalEditSource');
+  toast('✅ Source mise à jour');
+}
+function deleteSource() {
+  const id = document.getElementById('edit-src-id').value;
+  const s = sources.find(x=>x.id===id);
+  if (!s) return;
+  const linked = articles.filter(a=>a.sourceId===id).length;
+  if (linked > 0) {
+    toast(`❌ Impossible : ${linked} article(s) liés`);
+    return;
+  }
+  sources = sources.filter(x=>x.id!==id);
+  save();
+  renderSources();
+  closeModal('modalEditSource');
+  toast('🗑️ Source supprimée');
+}
+
+// ===================== RESET =====================
+function showResetStep2() {
+  document.getElementById('reset-step-1').style.display = 'none';
+  document.getElementById('reset-step-2').style.display = 'block';
+}
+function cancelReset() {
+  document.getElementById('reset-step-1').style.display = 'block';
+  document.getElementById('reset-step-2').style.display = 'none';
+}
+function confirmReset() {
+  sources = []; articles = []; orders = []; orderCounter = 100;
+  save();
+  closeModal('modalSettings');
+  cancelReset(); // reset modal state for next time
+  goToScreen('screen-dash', document.getElementById('nav-dash'));
+  renderDash();
+  updateBadge();
+  toast('✅ Application réinitialisée');
+}
+
+function updateArtSourceSelect() {
+  const sel = document.getElementById('art-source');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Choisir une source --</option>' +
+    sources.map(s => `<option value="${s.id}">${s.nom}</option>`).join('');
+}
+
+// ===================== ARTICLES =====================
+function setType(t) { document.getElementById('art-type').value = t; }
+function stepQty(delta) {
+  const input = document.getElementById('art-qty');
+  const display = document.getElementById('art-qty-display');
+  let v = Math.max(1, (parseInt(input.value)||1) + delta);
+  input.value = v;
+  display.textContent = v;
+}
+function addArticle() {
+  const type = document.getElementById('art-type').value.trim();
+  const taille = document.getElementById('art-taille').value.trim();
+  const achat = document.getElementById('art-achat').value;
+  const vente = document.getElementById('art-vente').value;
+  const sourceId = document.getElementById('art-source').value;
+  const qty = parseInt(document.getElementById('art-qty').value) || 1;
+  if (!type || !taille || !achat || !vente) { toast('❌ Type, taille, prix achat et vente requis'); return; }
+  const art = {
+    id: uid(),
+    type, taille,
+    couleur: document.getElementById('art-couleur').value.trim(),
+    notes: document.getElementById('art-notes').value.trim(),
+    prixAchat: +achat,
+    prixVente: +vente,
+    sourceId,
+    qtyTotal: qty,
+    qtyCurrent: qty,
+    statut: 'Disponible',
+    date: today()
+  };
+  articles.push(art);
+  save();
+  toast('✅ Article enregistré (' + qty + ' pièce' + (qty>1?'s':'') + ')');
+  ['art-type','art-taille','art-couleur','art-achat','art-vente','art-notes'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('art-source').value = '';
+  document.getElementById('art-qty').value = '1';
+  document.getElementById('art-qty-display').textContent = '1';
+}
+
+function qtyPill(a) {
+  const q = a.qtyCurrent ?? 1;
+  const t = a.qtyTotal ?? 1;
+  if (q === 0) return `<span class="qty-pill qty-pill-out">Épuisé</span>`;
+  if (q <= 2) return `<span class="qty-pill qty-pill-low">📦 ${q}/${t}</span>`;
+  return `<span class="qty-pill qty-pill-ok">📦 ${q}/${t}</span>`;
+}
+
+let artFilter = 'Disponible';
+function filterArt(f, tabEl) {
+  artFilter = f;
+  document.querySelectorAll('#screen-articles .tab').forEach(t=>t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+  renderArticles();
+}
+function renderArticles() {
+  const q = (document.getElementById('art-search')?.value||'').toLowerCase();
+  let list = articles.filter(a => {
+    if (artFilter !== 'all' && a.statut !== artFilter) return false;
+    if (q && !`${a.type} ${a.taille} ${a.couleur}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const el = document.getElementById('art-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">👗</div><p>Aucun article.</p></div>'; return; }
+  el.innerHTML = list.map(a => `
+    <div class="list-item" onclick="showArticleModal('${a.id}')">
+      <div style="font-size:28px">👗</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${a.type} — ${a.taille}${a.couleur?' ('+a.couleur+')':''}</div>
+        <div class="list-item-sub">${badgeForStatus(a.statut)} ${qtyPill(a)} • ${a.date}</div>
+      </div>
+      <div class="list-item-right">
+        <div class="list-item-price">${fmt(a.prixVente)}</div>
+        <div class="list-item-meta">+${fmt(a.prixVente-a.prixAchat)} bén.</div>
+      </div>
+    </div>
+  `).join('');
+}
+function showArticleModal(id) {
+  const a = articles.find(x=>x.id===id);
+  if (!a) return;
+  const src = sources.find(s=>s.id===a.sourceId);
+  const qty = a.qtyCurrent ?? 1;
+  const total = a.qtyTotal ?? 1;
+  document.getElementById('modal-art-title').textContent = `${a.type} — Taille ${a.taille}`;
+  document.getElementById('modal-art-content').innerHTML = `
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat-box"><div class="stat-val gold">${fmt(a.prixVente)}</div><div class="stat-label">Prix vente FCFA</div></div>
+      <div class="stat-box"><div class="stat-val green">${fmt(a.prixVente-a.prixAchat)}</div><div class="stat-label">Bénéfice FCFA</div></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-title">📦 Stock</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:28px;font-weight:900;color:${qty===0?'var(--red)':qty<=2?'var(--orange)':'var(--green)'}">${qty}</div>
+          <div style="font-size:12px;color:var(--text3)">restant${qty>1?'s':''} / ${total} total</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-ghost" onclick="adjustQty('${id}',-1)">− 1</button>
+          <button class="btn btn-sm btn-green" onclick="adjustQty('${id}',1)">+ 1</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Détails</div>
+      <div style="font-size:13px;line-height:2;color:var(--text2)">
+        Prix achat: <b style="color:var(--text)">${fmt(a.prixAchat)} FCFA</b><br>
+        Source: <b style="color:var(--text)">${src?.nom||'—'}</b><br>
+        Statut: ${badgeForStatus(a.statut)}<br>
+        ${a.couleur?`Couleur: <b style="color:var(--text)">${a.couleur}</b><br>`:''}
+        ${a.notes?`Notes: <b style="color:var(--text)">${a.notes}</b><br>`:''}
+      </div>
+    </div>
+    <div class="chip-row" style="margin-top:10px">
+      ${['Disponible','Réservé','Confirmé','En livraison','Livré','Annulé'].map(s=>`
+        <button class="chip" style="${a.statut===s?'background:var(--accent);color:white':''}" onclick="changeArtStatus('${a.id}','${s}')">
+          ${s}
+        </button>
+      `).join('')}
+    </div>
+  `;
+  showModal('modalArticle');
+}
+function adjustQty(id, delta) {
+  const a = articles.find(x=>x.id===id);
+  if (!a) return;
+  if (a.qtyCurrent === undefined) a.qtyCurrent = 1;
+  if (a.qtyTotal === undefined) a.qtyTotal = 1;
+  a.qtyCurrent = Math.max(0, a.qtyCurrent + delta);
+  if (delta > 0) a.qtyTotal = Math.max(a.qtyTotal, a.qtyCurrent);
+  if (a.qtyCurrent === 0) a.statut = 'Épuisé';
+  else if (a.statut === 'Épuisé') a.statut = 'Disponible';
+  save();
+  renderArticles();
+  showArticleModal(id);
+  toast(delta > 0 ? '➕ Stock augmenté' : '➖ Stock réduit');
+}
+function changeArtStatus(id, statut) {
+  const a = articles.find(x=>x.id===id);
+  if (a) { a.statut = statut; save(); toast('✅ Statut mis à jour'); renderArticles(); showArticleModal(id); }
+}
+
+// ===================== LIVE =====================
+let selectedArtId = null;
+function renderLiveArts() {
+  const avail = articles.filter(a => a.statut === 'Disponible' && (a.qtyCurrent ?? 1) > 0);
+  const el = document.getElementById('live-art-list');
+  if (!avail.length) {
+    el.innerHTML = '<div style="grid-column:1/-1" class="empty"><div class="empty-icon">👗</div><p>Aucun article disponible.<br>Ajoutez des articles d\'abord.</p></div>';
+    return;
+  }
+  el.innerHTML = avail.map(a => {
+    const qty = a.qtyCurrent ?? 1;
+    const qtyColor = qty <= 2 ? 'var(--orange)' : 'var(--green)';
+    return `
+    <div class="art-card ${selectedArtId===a.id?'selected':''}" onclick="selectArt('${a.id}')">
+      <div class="art-card-type">${a.type}</div>
+      <div class="art-card-size">Taille ${a.taille}${a.couleur?' • '+a.couleur:''}</div>
+      <div class="art-card-price">${fmt(a.prixVente)} FCFA</div>
+      <div style="font-size:11px;font-weight:700;color:${qtyColor};margin-top:4px">📦 ${qty} restant${qty>1?'s':''}</div>
+    </div>`;
+  }).join('');
+  // hide order display
+  document.getElementById('order-num-display').style.display='none';
+  document.getElementById('live-reserve-btn').style.display='flex';
+}
+function selectArt(id) {
+  selectedArtId = id;
+  const a = articles.find(x=>x.id===id);
+  if (a) {
+    document.getElementById('selected-art-preview').style.display='block';
+    document.getElementById('sel-art-name').textContent = `${a.type} — ${a.taille}`;
+    document.getElementById('sel-art-detail').textContent = a.couleur || '';
+    document.getElementById('sel-art-price').textContent = fmt(a.prixVente) + ' FCFA';
+  }
+  renderLiveArts();
+}
+function stepLiveQty(delta) {
+  const art = selectedArtId ? articles.find(a=>a.id===selectedArtId) : null;
+  const maxStock = art ? (art.qtyCurrent ?? 1) : 99;
+  const input = document.getElementById('live-qty');
+  const display = document.getElementById('live-qty-display');
+  let v = Math.min(maxStock, Math.max(1, (parseInt(input.value)||1) + delta));
+  input.value = v;
+  display.textContent = v;
+}
+function createReservation() {
+  if (!selectedArtId) { toast('❌ Choisissez un article'); return; }
+  const tel = document.getElementById('live-tel').value.trim();
+  if (!tel) { toast('❌ Téléphone requis'); return; }
+  const art = articles.find(a=>a.id===selectedArtId);
+  if (!art) return;
+  const stockDispo = art.qtyCurrent ?? 1;
+  if (stockDispo <= 0) { toast('❌ Stock épuisé'); return; }
+
+  const qtyCmd = Math.min(parseInt(document.getElementById('live-qty').value)||1, stockDispo);
+
+  orderCounter++;
+  const order = {
+    id: uid(),
+    num: orderCounter,
+    tel,
+    nom: document.getElementById('live-nom').value.trim(),
+    quartier: document.getElementById('live-quartier').value.trim(),
+    articleId: selectedArtId,
+    qtyCmd,
+    montant: art.prixVente * qtyCmd,
+    statut: 'À confirmer',
+    date: today(),
+    dateCreated: new Date().toISOString()
+  };
+  orders.push(order);
+
+  // Decrement by ordered quantity
+  if (art.qtyCurrent === undefined) art.qtyCurrent = art.qtyTotal ?? 1;
+  art.qtyCurrent = Math.max(0, art.qtyCurrent - qtyCmd);
+  if (art.qtyCurrent === 0) art.statut = 'Épuisé';
+
+  save();
+
+  const qtyLabel = qtyCmd > 1 ? ` × ${qtyCmd}` : '';
+  document.getElementById('last-order-num').textContent = '#' + orderCounter;
+  document.getElementById('last-order-client').textContent = `${tel}${order.nom?' • '+order.nom:''}${order.quartier?' • '+order.quartier:''}${qtyLabel}`;
+  document.getElementById('order-num-display').style.display='block';
+  document.getElementById('live-reserve-btn').style.display='none';
+  document.getElementById('selected-art-preview').style.display='none';
+  updateBadge();
+}
+function resetLive() {
+  selectedArtId = null;
+  ['live-tel','live-nom','live-quartier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('live-qty').value = '1';
+  document.getElementById('live-qty-display').textContent = '1';
+  document.getElementById('order-num-display').style.display='none';
+  document.getElementById('selected-art-preview').style.display='none';
+  document.getElementById('live-reserve-btn').style.display='flex';
+  renderLiveArts();
+}
+
+// ===================== ORDERS =====================
+let orderTab = 'confirmer';
+function setOrderTab(tab, el) {
+  orderTab = tab;
+  ['confirmer','livraisons','toutes'].forEach(t => {
+    document.getElementById(`tab-${t}-content`).style.display = t===tab?'block':'none';
+  });
+  document.querySelectorAll('#order-tabs .tab').forEach(t=>t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderOrders();
+}
+function setTab(elId) {
+  const el = document.getElementById(elId);
+  if (el) el.click();
+}
+function renderOrders() {
+  if (orderTab === 'confirmer') renderConfirmer();
+  if (orderTab === 'livraisons') renderLivraisons();
+  if (orderTab === 'toutes') renderAllOrders();
+}
+function getArt(id) { return articles.find(a=>a.id===id); }
+function orderCard(o, actions) {
+  const a = getArt(o.articleId);
+  return `
+    <div class="order-confirm">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="order-confirm-num">#${o.num}</div>
+        <div>
+          <div style="font-size:14px;font-weight:700">${o.tel}${o.nom?' • '+o.nom:''}</div>
+          <div class="order-confirm-info">${o.quartier||'Quartier non précisé'}</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:2px">${a?a.type+' — '+a.taille:'Article ?'}${o.qtyCmd>1?' × '+o.qtyCmd:''} • ${fmt(o.montant)} FCFA</div>
+        </div>
+      </div>
+      <div class="order-actions">${actions}</div>
+    </div>
+  `;
+}
+function renderConfirmer() {
+  const list = orders.filter(o=>o.statut==='À confirmer');
+  const el = document.getElementById('orders-confirmer-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div><p>Toutes les commandes sont traitées.</p></div>'; return; }
+  el.innerHTML = list.map(o => orderCard(o, `
+    <button class="btn btn-green btn-sm" style="flex:1" onclick="confirmOrder('${o.id}')">✅ Confirmer</button>
+    <button class="btn btn-red btn-sm" style="flex:1" onclick="cancelOrder('${o.id}')">❌ Annuler</button>
+  `)).join('');
+}
+function renderLivraisons() {
+  const list = orders.filter(o=>['Confirmée','En livraison'].includes(o.statut));
+  const el = document.getElementById('orders-livraisons-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🚚</div><p>Aucune livraison en cours.</p></div>'; return; }
+  el.innerHTML = list.map(o => orderCard(o, `
+    ${o.statut==='Confirmée'?`<button class="btn btn-sm" style="background:var(--blue);color:white;flex:1" onclick="setOrderStatus('${o.id}','En livraison')">🚚 En livraison</button>`:''}
+    ${o.statut==='En livraison'?`<button class="btn btn-green btn-sm" style="flex:1" onclick="setOrderStatus('${o.id}','Livrée')">✅ Livrée</button>`:''}
+    <button class="btn btn-red btn-sm" onclick="setOrderStatus('${o.id}','Annulée')">✕</button>
+  `)).join('');
+}
+function renderAllOrders() {
+  const q = (document.getElementById('orders-search')?.value||'').toLowerCase();
+  let list = [...orders].reverse().filter(o => {
+    if (!q) return true;
+    return `${o.num} ${o.tel} ${o.nom} ${o.quartier}`.toLowerCase().includes(q);
+  });
+  const el = document.getElementById('orders-all-list');
+  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>Aucune commande.</p></div>'; return; }
+  el.innerHTML = list.map(o => {
+    const a = getArt(o.articleId);
+    return `
+    <div class="list-item">
+      <div style="font-size:20px;font-weight:900;color:var(--accent);width:40px;text-align:center">#${o.num}</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${o.tel}${o.nom?' — '+o.nom:''}</div>
+        <div class="list-item-sub">${a?a.type+' '+a.taille:'?'}${o.qtyCmd>1?' × '+o.qtyCmd:''} • ${o.quartier||'—'}</div>
+        <div style="margin-top:4px">${badgeForStatus(o.statut)}</div>
+      </div>
+      <div class="list-item-right">
+        <div class="list-item-price">${fmt(o.montant)}</div>
+        <div class="list-item-meta">${o.date}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function confirmOrder(id) {
+  const o = orders.find(x=>x.id===id);
+  if (!o) return;
+  o.statut = 'Confirmée';
+  save(); updateBadge(); renderOrders(); toast('✅ Commande confirmée');
+}
+function cancelOrder(id) {
+  const o = orders.find(x=>x.id===id);
+  if (!o) return;
+  o.statut = 'Annulée';
+  const a = getArt(o.articleId);
+  if (a) {
+    const qtyBack = o.qtyCmd ?? 1;
+    if (a.qtyCurrent === undefined) a.qtyCurrent = 0;
+    a.qtyCurrent = Math.min(a.qtyTotal ?? 1, a.qtyCurrent + qtyBack);
+    if (a.qtyCurrent > 0 && a.statut === 'Épuisé') a.statut = 'Disponible';
+  }
+  save(); updateBadge(); renderOrders(); toast('🔁 Annulée — stock restauré');
+}
+function setOrderStatus(id, statut) {
+  const o = orders.find(x=>x.id===id);
+  if (!o) return;
+  o.statut = statut;
+  const a = getArt(o.articleId);
+  if (a && statut === 'Annulée') {
+    const qtyBack = o.qtyCmd ?? 1;
+    if (a.qtyCurrent === undefined) a.qtyCurrent = 0;
+    a.qtyCurrent = Math.min(a.qtyTotal ?? 1, a.qtyCurrent + qtyBack);
+    if (a.qtyCurrent > 0 && a.statut === 'Épuisé') a.statut = 'Disponible';
+  }
+  save(); updateBadge(); renderOrders(); toast('✅ Mis à jour');
+}
+
+// ===================== DASHBOARD =====================
+function renderDash() {
+  const todayStr = today();
+  const weekStr = thisWeekStart();
+  const monthStr = thisMonthStart();
+  const todays = orders.filter(o=>o.date===todayStr);
+  const todayLivr = todays.filter(o=>o.statut==='Livrée');
+  const todayCA = todayLivr.reduce((s,o)=>s+o.montant,0);
+  const todayBen = todayLivr.reduce((s,o)=>{
+    const a=getArt(o.articleId); return s+(a?a.prixVente-a.prixAchat:0);
+  },0);
+  const weekLivr = orders.filter(o=>o.date>=weekStr&&o.statut==='Livrée');
+  const weekBen = weekLivr.reduce((s,o)=>{const a=getArt(o.articleId);return s+(a?a.prixVente-a.prixAchat:0);},0);
+  const monthLivr = orders.filter(o=>o.date>=monthStr&&o.statut==='Livrée');
+  const monthCA = monthLivr.reduce((s,o)=>s+o.montant,0);
+  const monthBen = monthLivr.reduce((s,o)=>{const a=getArt(o.articleId);return s+(a?a.prixVente-a.prixAchat:0);},0);
+  const aConf = orders.filter(o=>o.statut==='À confirmer').length;
+
+  document.getElementById('stat-cmds-today').textContent = todays.length;
+  document.getElementById('stat-livr-today').textContent = todayLivr.length;
+  document.getElementById('stat-ca-today').textContent = fmt(todayCA);
+  document.getElementById('stat-ben-today').textContent = fmt(todayBen);
+  document.getElementById('stat-ben-month').textContent = fmt(monthBen) + ' FCFA';
+  document.getElementById('stat-ca-month').textContent = fmt(monthCA);
+  document.getElementById('stat-ben-week').textContent = fmt(weekBen);
+
+  document.getElementById('sstock-dispo').textContent = articles.filter(a=>a.statut==='Disponible').reduce((s,a)=>s+(a.qtyCurrent??1),0);
+  document.getElementById('sstock-res').textContent = articles.filter(a=>a.statut==='Réservé').length;
+  document.getElementById('sstock-conf').textContent = articles.filter(a=>a.statut==='Confirmé').length;
+  document.getElementById('sstock-livr').textContent = articles.filter(a=>a.statut==='En livraison').length;
+
+  const banner = document.getElementById('confirmer-banner');
+  banner.style.display = aConf > 0 ? 'block' : 'none';
+  document.getElementById('nb-a-confirmer').textContent = aConf;
+}
+function updateBadge() {
+  const n = orders.filter(o=>o.statut==='À confirmer').length;
+  const badge = document.getElementById('nav-orders-badge');
+  badge.style.display = n > 0 ? 'block' : 'none';
+  badge.textContent = n;
+}
+
+// ===================== SERVICE WORKER =====================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ===================== INIT =====================
+renderDash();
+updateBadge();
+updateArtSourceSelect();
+</script>
+</body>
+</html>
